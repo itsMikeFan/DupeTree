@@ -9,6 +9,7 @@ from .theme import ACCENT_PRESETS, available_themes, tokens
 from .widgets import Card, button, hbox, label, vbox
 from ..engine.common import DEFAULT_EXCLUDES, IS_WIN
 from ..engine.store import data_dir
+from .. import VERSION
 from ..i18n import tr
 
 
@@ -48,6 +49,7 @@ class ThemePreview(QWidget):
 
 class SettingsPage(QWidget):
     changed = Signal(dict)         # partial settings to merge and apply
+    checkUpdates = Signal()
 
     def __init__(self, settings):
         super().__init__()
@@ -157,6 +159,18 @@ class SettingsPage(QWidget):
         lay.addWidget(lock)
         lay.addWidget(label(tr("DupeTree only moves files to the Recycle Bin. It never deletes permanently on its own; "
                                "drives without a Recycle Bin ask Windows first."), "caption", wrap=True))
+
+        # ---- updates
+        lay.addSpacing(16)
+        lay.addWidget(label(tr("Updates"), "heading"))
+        auto = QCheckBox(tr("Check for updates when DupeTree starts"))
+        auto.setChecked(settings.get("auto_update", True))
+        auto.toggled.connect(lambda on: self.changed.emit({"auto_update": on}))
+        now = button(tr("Check now"))
+        now.clicked.connect(lambda: self.checkUpdates.emit())
+        lay.addLayout(hbox(auto, None, now))
+        lay.addWidget(label(tr("Version {v}. Updates come from the DupeTree page on GitHub and are checked "
+                               "with SHA-256 before they install.", v=VERSION), "caption", wrap=True))
         lay.addStretch(1)
 
         sc = QScrollArea()

@@ -21,6 +21,7 @@ from .engine.restore import restore
 from .engine.scan import normalize_roots
 from .engine.store import Store, data_dir
 from .engine.winapi import dark_title_bar, is_admin, relaunch_as_admin, send_to_recycle_bin
+from . import updater
 from .i18n import plural, set_lang, tr
 from .session import Session
 from .ui import theme
@@ -33,9 +34,9 @@ from .ui.settings_page import SettingsPage
 from .ui.space import SpacePage
 from .ui.widgets import NavRail, Toast
 
-VERSION = "2.0.0"
+from . import VERSION
 DEFAULTS = dict(theme="midnight", accent=None, density="compact", lang="en", excludes=DEFAULT_EXCLUDES,
-                min_mb=0.1, fast=IS_WIN, lock_risky=True, roots=[], folders=[], preset="quick",
+                min_mb=0.1, fast=IS_WIN, lock_risky=True, auto_update=True, roots=[], folders=[], preset="quick",
                 tolerance=0.0, ignore_copy=True, verify=True, mode="name")
 CSV_HEADERS = {"en": ["Group", "Type", "Name", "Size (bytes)", "Modified", "Full path"],
                "ro": ["Grup", "Tip", "Nume", "Mărime (octeți)", "Modificat", "Cale completă"]}
@@ -118,6 +119,9 @@ class MainWindow(QMainWindow):
         self.session = Session()
         self.session.lock_risky = settings.get("lock_risky", True)
         self.worker = None
+        self.update_worker = None
+        self.pending_update = None           # verified new exe, installed when DupeTree closes
+        self.restart_after_update = False
         self.space_locs = []
         self.current = "home" if start_roots else "space"
         self.setWindowTitle("DupeTree" + ("  (" + tr("administrator") + ")" if IS_WIN and is_admin() else ""))
@@ -130,6 +134,9 @@ class MainWindow(QMainWindow):
             self.home.add_roots(list(start_roots))
         for i, key in enumerate(("space", "home", "results", "review", "history", "settings"), 1):
             QShortcut(QKeySequence(f"Ctrl+{i}"), self, activated=lambda k=key: self.go(k))
+        updater.cleanup()
+        if settings.get("auto_update", True) and updater.can_update():
+            QTimer.singleShot(4000, lambda: self.check_updates(quiet=True))
 
     # ---------- theme ----------
     def apply_theme(self):
@@ -185,6 +192,7 @@ class MainWindow(QMainWindow):
         self.history.openScanRequested.connect(self.open_scan)
         self.settings_page = SettingsPage(self.settings)
         self.settings_page.changed.connect(self.change_settings)
+        self.settings_page.checkUpdates.connect(self.check_updates)
         self.pages = {"space": self.space, "home": self.home, "scan": self.scan_page, "results": self.results,
                       "review": self.review, "history": self.history, "settings": self.settings_page}
         for p in self.pages.values():
@@ -486,10 +494,66 @@ class MainWindow(QMainWindow):
             return
         self.toast(tr("Exported {n} to {path}", n=plural(len(groups), "{n} group", "{n} groups"), path=path))
 
+    # ---------- updates ----------
+    def check_updates(self, quiet=False):
+        if not updater.can_update():
+            if not quiet:
+                self.toast(tr("Updates work only in DupeTree.exe, not when running from source."))
+            return
+        if self.update_worker or self.pending_update:
+            return
+        self.update_worker = Worker(lambda stop, emit: updater.check(), self)
+        self.update_worker.ok.connect(lambda info: self._update_found(info, quiet))
+        self.update_worker.failed.connect(
+            lambda m: quiet or self.toast(tr("Could not check for updates: {msg}", msg=m), ms=12000))
+        self.update_worker.finished.connect(self._update_finished)
+        self.update_worker.start()
+
+    def _update_found(self, info, quiet):
+        if info:
+            self.toast(tr("DupeTree {v} is available.", v=info["version"]), tr("Update"),
+                       lambda: self.download_update(info), ms=30000)
+        elif not quiet:
+            self.toast(tr("DupeTree is up to date ({v}).", v=VERSION))
+
+    def download_update(self, info):
+        if self.update_worker:
+            return
+        self.toast(tr("Downloading DupeTree {v}…", v=info["version"]), ms=600000)
+        dest = updater.staged_path()
+        self.update_worker = Worker(lambda stop, emit: updater.download(info, dest, stop=stop), self)
+        self.update_worker.ok.connect(lambda path: self._update_ready(path, info["version"]))
+        self.update_worker.failed.connect(lambda m: self.toast(tr("The update failed: {msg}", msg=m), ms=12000))
+        self.update_worker.finished.connect(self._update_finished)
+        self.update_worker.start()
+
+    def _update_ready(self, path, version):
+        self.pending_update = path
+        self.toast(tr("DupeTree {v} is ready. It installs when you close DupeTree.", v=version),
+                   tr("Restart now"), self._restart_for_update, ms=60000)
+
+    def _restart_for_update(self):
+        if self.worker:
+            self.toast(tr("Please wait for the current task to finish."))
+            return
+        self.restart_after_update = True
+        self.close()
+
+    def _update_finished(self):
+        self.update_worker = None
+
     def closeEvent(self, e):
         if self.worker:
             self.worker.stop.set()
             self.worker.wait(3000)
+        if self.update_worker:
+            self.update_worker.stop.set()
+            self.update_worker.wait(3000)
+        if self.pending_update:
+            try:
+                updater.install(self.pending_update, restart=self.restart_after_update)
+            except OSError:
+                pass                         # the old exe keeps working; the next start offers the update again
         self._remember_home()
         save_settings(self.settings)
         super().closeEvent(e)
