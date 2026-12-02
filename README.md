@@ -1,4 +1,4 @@
-# DupeTree 2
+# DupeTree 
 
 Finds duplicate files on your drives and frees space safely. Redesign of DupeTree 1.x
 (`legacy/dupetree.pyw`, built with `legacy/construieste_exe.bat`), following the "DupeTree Redesign: Modern Themed UI" document.
