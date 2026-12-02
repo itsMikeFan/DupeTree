@@ -236,6 +236,10 @@ QCheckBox::indicator, QRadioButton::indicator {{ width: 16px; height: 16px; bord
 QRadioButton::indicator {{ border-radius: 9px; }}
 QCheckBox::indicator:checked, QRadioButton::indicator:checked {{ background: {t['accent']}; border-color: {t['accent']}; }}
 QCheckBox:focus, QRadioButton:focus {{ color: {t['accent']}; }}
+QCheckBox:disabled, QRadioButton:disabled, QSpinBox:disabled, QDoubleSpinBox:disabled, QLineEdit:disabled {{
+              color: {t['text.secondary']}; }}
+QCheckBox::indicator:disabled, QRadioButton::indicator:disabled {{ border-color: {t['border.subtle']};
+              background: {t['track']}; }}
 
 QSlider::groove:horizontal {{ height: 4px; background: {t['track']}; border-radius: 2px; }}
 QSlider::sub-page:horizontal {{ background: {t['accent']}; border-radius: 2px; }}

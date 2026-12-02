@@ -239,4 +239,6 @@ RO = {
     '{n} items found': '{n} elemente găsite',
     '{s} s': '{s} s',
     '{where}: {files}, {size} on disk, {how} in {s} s.': '{where}: {files}, {size} pe disc, {how} în {s} s.',
+    'Quickest': 'Cea mai rapidă',
+    'Files over 10 MB with the same name and size, fast NTFS scan, no hashing. A first look in seconds; matches are not confirmed.': 'Fișiere de peste 10 MB cu același nume și mărime, scanare rapidă NTFS, fără hash. O primă privire în câteva secunde; potrivirile nu sunt confirmate.',
 }
