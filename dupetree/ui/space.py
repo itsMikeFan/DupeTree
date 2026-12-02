@@ -253,7 +253,7 @@ class Treemap(QWidget):
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.locs, self.focus, self.sel, self.cat = [], None, None, None
+        self.locs, self.focus, self.sel, self.cat, self.ext_ids = [], None, None, None, None
         self.rects, self._dirty = [], True
         self.setMouseTracking(True)
         self.setFocusPolicy(Qt.StrongFocus)
@@ -292,8 +292,10 @@ class Treemap(QWidget):
         self.sel = (k, i)
         self.update()
 
-    def highlight(self, cat):
+    def highlight(self, cat, ext=None):
+        """Dims other file types; with ext, also brightens the files with that extension."""
         self.cat = cat
+        self.ext_ids = None if ext is None else [ix.exts.index(ext) if ext in ix.exts else -1 for ix in self.locs]
         self.update()
 
     def relayout(self):
@@ -358,6 +360,7 @@ class Treemap(QWidget):
         small = QColor(mix(t["bg.surface"], t["text.secondary"], 0.35))
         cols = [cat_colour(c) for c in range(len(CATEGORIES))]
         dim = [QColor(mix(t["bg.surface"], c.name(), 0.25)) for c in cols]
+        bright = [QColor(mix(c.name(), "#FFFFFF" if t["base"] == "dark" else "#000000", 0.45)) for c in cols]
         hc = t.get("contrast")
         f = QFont(self.font())
         f.setPixelSize(11)
@@ -378,6 +381,8 @@ class Treemap(QWidget):
             if kind == self.LEAF:
                 c = int(self.locs[k].cat[i])
                 col = cols[c] if self.cat is None or self.cat == c else dim[c]
+                if self.ext_ids and self.cat == c and self.locs[k].ext[i] == self.ext_ids[k]:
+                    col = bright[c]
                 if hc:
                     p.fillRect(inner, surface)
                     p.fillRect(inner, QBrush(col, PATTERNS[c]))
@@ -387,7 +392,7 @@ class Treemap(QWidget):
                 p.fillRect(inner, small if self.cat is None else surface)
             if w > 64 and h > 18 and kind != self.SMALL:
                 ix = self.locs[k]
-                bg = cols[int(ix.cat[i])] if kind == self.LEAF else small
+                bg = col if kind == self.LEAF else small
                 p.setPen(QColor("#0B0D12" if bg.lightnessF() > 0.55 or hc else "#FFFFFF")
                          if not hc else QColor(t["text.primary"]))
                 p.drawText(inner.adjusted(4, 2, -4, -2), Qt.AlignLeft | Qt.AlignTop,
@@ -796,6 +801,7 @@ class SpacePage(QWidget):
                     ch = QTreeWidgetItem([e or tr("(no extension)"), fmt_size(eb), fmt_int(en),
                                           f"{eb * 100 / grand:.1f}%"])
                     ch.setData(0, Qt.UserRole, ci)
+                    ch.setData(0, Qt.UserRole + 1, e)
                     for col in (1, 2, 3):
                         ch.setTextAlignment(col, Qt.AlignRight | Qt.AlignVCenter)
                     it.addChild(ch)
@@ -842,7 +848,8 @@ class SpacePage(QWidget):
 
     def _type_selected(self):
         its = self.types.selectedItems()
-        self.treemap.highlight(its[0].data(0, Qt.UserRole) if its else None)
+        self.treemap.highlight(its[0].data(0, Qt.UserRole) if its else None,
+                               its[0].data(0, Qt.UserRole + 1) if its else None)
 
     # ---------- selection sync ----------
     def _tree_current(self, cur, _prev):

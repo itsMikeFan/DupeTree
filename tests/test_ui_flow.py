@@ -112,6 +112,13 @@ def test_space_map_flow(tmp_path, monkeypatch):
     sp.treemap.repaint()
     assert any(r[-1] == sp.treemap.LEAF for r in sp.treemap.rects)
     assert sp.types.topLevelItemCount() == 2 and sp.largest.topLevelItemCount() == 2
+    other = next(sp.types.topLevelItem(n) for n in range(sp.types.topLevelItemCount())
+                 if sp.types.topLevelItem(n).childCount())
+    other.child(0).setSelected(True)              # one extension: its files get a brighter tile
+    assert sp.treemap.cat == other.data(0, 256) and sp.treemap.ext_ids[0] > 0
+    sp.treemap.repaint()
+    sp.types.clearSelection()
+    assert sp.treemap.cat is None and sp.treemap.ext_ids is None
     sp.search.setText("*.pdf")
     sp._run_search()
     assert sp.found.topLevelItemCount() == 1
