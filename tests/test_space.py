@@ -111,3 +111,8 @@ def test_mft_reader_matches_files_on_disk(tmp_path):
     meta = [c for c in ix.children(ix.root) if ix.names[c] == METADATA]
     assert meta and {"$MFT", "$LogFile"} <= {ix.names[c] for c in ix.children(meta[0])}
     assert int(ix.tree_alloc[ix.root]) == int(ix.alloc.sum())
+    # $BadClus:$Bad is a sparse stream as large as the volume; it must not count as used space
+    bad = next(c for c in ix.children(meta[0]) if ix.names[c] == "$BadClus")
+    assert int(ix.alloc[bad]) == 0
+    assert int(ix.tree_alloc[meta[0]]) < 16 << 20
+    assert int(ix.tree_alloc[ix.root]) < os.path.getsize(img)
