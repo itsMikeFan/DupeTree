@@ -1,0 +1,18 @@
+{
+  "name": "Nord Frost",
+  "base": "dark",
+  "color": {
+    "bg.app": "#2E3440",
+    "bg.surface": "#3B4252",
+    "bg.raised": "#434C5E",
+    "border.subtle": "#4C566A",
+    "text.primary": "#ECEFF4",
+    "text.secondary": "#D8DEE9",
+    "accent": "#88C0D0",
+    "accent.on": "#2E3440",
+    "status.confirmed": "#A3BE8C",
+    "status.likely": "#8FBCBB",
+    "status.caution": "#EBCB8B",
+    "status.danger": "#EE9BA2"
+  }
+}

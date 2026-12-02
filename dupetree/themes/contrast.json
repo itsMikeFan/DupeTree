@@ -1,0 +1,18 @@
+{
+  "name": "High Contrast",
+  "base": "dark",
+  "color": {
+    "bg.app": "#000000",
+    "bg.surface": "#000000",
+    "bg.raised": "#000000",
+    "border.subtle": "#FFFFFF",
+    "text.primary": "#FFFFFF",
+    "text.secondary": "#FFFFFF",
+    "accent": "#FFFF00",
+    "accent.on": "#000000",
+    "status.confirmed": "#00FF7F",
+    "status.likely": "#00FFFF",
+    "status.caution": "#FFFF00",
+    "status.danger": "#FF7070"
+  }
+}

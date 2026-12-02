@@ -1,0 +1,18 @@
+{
+  "name": "Daylight",
+  "base": "light",
+  "color": {
+    "bg.app": "#F6F7F9",
+    "bg.surface": "#FFFFFF",
+    "bg.raised": "#FFFFFF",
+    "border.subtle": "#E2E5EA",
+    "text.primary": "#161A22",
+    "text.secondary": "#5B6473",
+    "accent": "#3D5AFE",
+    "accent.on": "#FFFFFF",
+    "status.confirmed": "#1A7F4B",
+    "status.likely": "#0B5CAD",
+    "status.caution": "#8A5A00",
+    "status.danger": "#C62828"
+  }
+}
