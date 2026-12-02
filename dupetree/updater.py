@@ -111,7 +111,17 @@ def install(new, restart=True, exe=None):
     fd, bat = tempfile.mkstemp(prefix="dupetree-update-", suffix=".cmd")
     with os.fdopen(fd, "w", encoding="mbcs" if sys.platform == "win32" else "utf-8") as fh:
         fh.write(swap_script(new, exe, restart))
-    subprocess.Popen(["cmd.exe", "/c", bat], close_fds=True, creationflags=0x08000000)    # CREATE_NO_WINDOW
+    subprocess.Popen(["cmd.exe", "/c", bat], close_fds=True, env=fresh_env(),
+                     creationflags=0x08000000)    # CREATE_NO_WINDOW
+
+
+def fresh_env(env=None):
+    """Our environment minus PyInstaller's bookkeeping. Without this the restarted exe thinks it is the
+    child of our (closed) onefile process and stops with "invalid originating onefile parent process"."""
+    env = {k: v for k, v in (os.environ if env is None else env).items()
+           if not k.upper().startswith("_PYI_") and k.upper() != "_MEIPASS2"}
+    env["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
+    return env
 
 
 def cleanup():

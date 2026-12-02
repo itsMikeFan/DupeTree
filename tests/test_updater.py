@@ -65,3 +65,9 @@ def test_swap_script():
     assert r'move /y "C:\Apps\DupeTree.exe.new" "C:\Apps\DupeTree.exe"' in s
     assert r'start "" "C:\Apps\DupeTree.exe"' in s
     assert "start " not in U.swap_script("a", "b", restart=False)
+
+
+def test_fresh_env_drops_pyinstaller_vars():
+    env = U.fresh_env({"PATH": "C:\\Windows", "_PYI_PARENT_PROCESS_LEVEL": "1",
+                       "_PYI_APPLICATION_HOME_DIR": "C:\\Temp\\_MEI1", "_MEIPASS2": "x"})
+    assert env == {"PATH": "C:\\Windows", "PYINSTALLER_RESET_ENVIRONMENT": "1"}
