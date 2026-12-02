@@ -11,12 +11,13 @@ from . import icons
 from .theme import tokens
 from .widgets import (Banner, Card, ProgressRing, Stepper, UsageBar, button, hbox, label,
                       repolish, vbox)
-from ..engine.common import IS_WIN
+from ..engine.common import DEFAULT_EXCLUDES, IS_WIN
 from ..engine.fmt import fmt_int, fmt_size, shorten_middle
 from ..engine.winapi import drive_info, is_admin, list_drives
 from ..i18n import plural, tr
 
-PRESETS = (("quick", "Quick", "Same name and size, confirmed by hash. Ignores \" - Copy\", \"(1)\" and \"Copy of\". Best first scan."),
+PRESETS = (("quickest", "Quickest", "Files over 10 MB with the same name and size, fast NTFS scan, no hashing. A first look in seconds; matches are not confirmed."),
+           ("quick", "Quick", "Same name and size, confirmed by hash. Ignores \" - Copy\", \"(1)\" and \"Copy of\". Best first scan."),
            ("thorough", "Thorough", "Identical content under any name. Groups by exact size, then hashes. Slower on big drives."),
            ("custom", "Custom", "Choose size tolerance, minimum size, hashing and fast NTFS scan yourself."))
 
@@ -249,6 +250,9 @@ class HomePage(QWidget):
                         tolerance=self.c_tol.value(), min_mb=self.c_min.value(),
                         ignore_copy=self.c_copy.isChecked(), verify=self.c_hash.isChecked(),
                         fast=self.c_fast.isChecked() and IS_WIN, excludes=self.c_excl.text())
+        if self.preset == "quickest":
+            return dict(mode="name", tolerance=0.0, min_mb=9.9, ignore_copy=False, verify=False,
+                        fast=IS_WIN, excludes=DEFAULT_EXCLUDES)
         return dict(mode="content" if self.preset == "thorough" else "name", tolerance=0.0,
                     min_mb=st.get("min_mb", 0.1), ignore_copy=True, verify=True,
                     fast=st.get("fast", IS_WIN) and IS_WIN, excludes=st.get("excludes", ""))
@@ -259,7 +263,7 @@ class HomePage(QWidget):
         o = self.options()
         n = len(self.selected)
         parts = [plural(n, "{n} location", "{n} locations") if n else tr("No location selected"),
-                 tr({"quick": "Quick", "thorough": "Thorough", "custom": "Custom"}[self.preset]),
+                 tr({"quickest": "Quickest", "quick": "Quick", "thorough": "Thorough", "custom": "Custom"}[self.preset]),
                  tr("files over {size}", size=f"{o['min_mb']:g} MB")]
         if o["fast"]:
             parts.append(tr("fast NTFS scan"))

@@ -130,6 +130,16 @@ def test_space_map_flow(tmp_path, monkeypatch):
     _wait(app, lambda: w.worker is None and w.current == "space")
     assert gone == [str(data / "videos")]
     assert int(ix.tree_size[ix.root]) == 20_000 and ix.flags[videos] & 64
+    sp.scan_started(["X:\\", "Y:\\"])
+    sp.scan_started(["Z:\\"])                      # a rescan replaces the old progress rows
+    app.processEvents()
+    assert sp.rows_box.count() == 1
+    sp.scan_finished(False)
+    w.home._set_preset("quickest")
+    assert w.home.options() == dict(mode="name", tolerance=0.0, min_mb=9.9, ignore_copy=False, verify=False,
+                                    fast=A.IS_WIN, excludes=A.DEFAULT_EXCLUDES)
+    w.home.c_content.setChecked(True)
+    assert not w.home.c_copy.isEnabled() and not w.home.c_hash.isEnabled()
     w.change_settings({"theme": "contrast"})      # rebuild keeps the map
     app.processEvents()
     assert w.space.locs and w.space.stack.currentIndex() == 2

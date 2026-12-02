@@ -598,22 +598,17 @@ class SpacePage(QWidget):
         return w
 
     def scan_started(self, roots):
-        while self.rows_box.count():
-            it = self.rows_box.takeAt(0)
-            lay = it.layout()
-            if lay:
-                while lay.count():
-                    x = lay.takeAt(0)
-                    if x.widget():
-                        x.widget().deleteLater()
+        while self.rows_box.count():                 # one widget per row, so old rows go away whole
+            self.rows_box.takeAt(0).widget().deleteLater()
         self.rows = []
         for r in roots:
             bar = QProgressBar()
             bar.setTextVisible(False)
             bar.setRange(0, 0)
             count = label(tr("waiting"), "caption")
-            self.rows_box.addLayout(vbox(hbox(label(shorten_middle(r, 60), "heading"), None, count), bar,
-                                         spacing=6))
+            row = QWidget()
+            row.setLayout(vbox(hbox(label(shorten_middle(r, 60), "heading"), None, count), bar, spacing=6))
+            self.rows_box.addWidget(row)
             self.rows.append((bar, count))
         self.scan_title.setText(tr("Mapping {what}", what=plural(len(roots), "{n} location", "{n} locations")))
         self.pause_btn.setChecked(False)
