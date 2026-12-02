@@ -24,6 +24,37 @@ DEFAULT_EXCLUDES = ("$Recycle.Bin, System Volume Information, Windows, Program F
 KINDS = ("identic", "egal", "apropiat", "diferit")
 
 
+# Extensions per file type: the Results type filter and the Space Map colours.
+FILE_TYPES = {
+    "images": {".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp", ".heic", ".tif", ".tiff", ".raw",
+               ".cr2", ".nef", ".arw", ".dng", ".psd", ".svg", ".ico"},
+    "video": {".mp4", ".mkv", ".avi", ".mov", ".wmv", ".m4v", ".webm", ".flv", ".mpg", ".mpeg", ".ts"},
+    "audio": {".mp3", ".wav", ".flac", ".aac", ".ogg", ".m4a", ".wma", ".opus"},
+    "documents": {".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".txt", ".odt", ".rtf",
+                  ".csv", ".epub", ".md"},
+    "archives": {".zip", ".rar", ".7z", ".tar", ".gz", ".bz2", ".xz", ".iso", ".cab"},
+    "programs": {".exe", ".dll", ".msi", ".so", ".sys", ".jar", ".pyd", ".apk"},
+}
+
+
+def is_link(entry):
+    """True for symlinks and junctions (an os.DirEntry); they are never followed."""
+    try:
+        if entry.is_symlink():
+            return True
+        is_junction = getattr(entry, "is_junction", None)  # Python 3.12+
+        if is_junction is not None and is_junction():
+            return True
+        if IS_WIN:
+            st = entry.stat(follow_symlinks=False)
+            if getattr(st, "st_reparse_tag", 0) in (IO_REPARSE_TAG_MOUNT_POINT,
+                                                    IO_REPARSE_TAG_SYMLINK):
+                return True
+    except OSError:
+        return True
+    return False
+
+
 class Cancelled(Exception):
     pass
 

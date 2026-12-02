@@ -16,12 +16,18 @@ _BASE = {
                        '"border.subtle":"#2A2F3A","text.primary":"#E6E8EE",'
                        '"text.secondary":"#9AA3B2","accent":"#7B8CFF","accent.on":"#0B0D12",'
                        '"status.confirmed":"#3FB97F","status.likely":"#5AA9FF",'
-                       '"status.caution":"#E5A84B","status.danger":"#F06A6A"}'),
+                       '"status.caution":"#E5A84B","status.danger":"#F06A6A",'
+                       '"map.video":"#5B8DEF","map.images":"#3FB9A0","map.audio":"#C77DDB",'
+                       '"map.documents":"#E5A84B","map.archives":"#E0736A","map.programs":"#9DB55A",'
+                       '"map.system":"#8A93A6","map.other":"#5C6577"}'),
     "light": json.loads('{"bg.app":"#F6F7F9","bg.surface":"#FFFFFF","bg.raised":"#FFFFFF",'
                         '"border.subtle":"#E2E5EA","text.primary":"#161A22",'
                         '"text.secondary":"#5B6473","accent":"#3D5AFE","accent.on":"#FFFFFF",'
                         '"status.confirmed":"#1A7F4B","status.likely":"#0B5CAD",'
-                        '"status.caution":"#8A5A00","status.danger":"#C62828"}'),
+                        '"status.caution":"#8A5A00","status.danger":"#C62828",'
+                        '"map.video":"#3D6FD6","map.images":"#1F9A82","map.audio":"#A255BC",'
+                        '"map.documents":"#C98A1E","map.archives":"#C9504A","map.programs":"#6E8C2C",'
+                        '"map.system":"#7A8394","map.other":"#A3ABB8"}'),
 }
 
 _current = {}

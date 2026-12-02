@@ -195,7 +195,7 @@ class Badge(QWidget):
 class NavRail(QFrame):
     changed = Signal(str)
 
-    ITEMS = (("home", "scan", "Scan"), ("results", "results", "Results"),
+    ITEMS = (("space", "map", "Space Map"), ("home", "scan", "Duplicates"), ("results", "results", "Results"),
              ("review", "basket", "Cleanup"), ("history", "history", "History"))
 
     def __init__(self, parent=None):

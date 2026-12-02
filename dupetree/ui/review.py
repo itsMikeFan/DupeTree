@@ -32,13 +32,13 @@ class ReviewPage(QWidget):
         self.tree.header().setSectionResizeMode(0, self.tree.header().ResizeMode.Stretch)
         self.tree.setColumnWidth(1, 110)
         self.tree.setColumnWidth(2, 150)
-        self.empty = label(tr("The cleanup basket is empty. Tick copies on the Results screen first."),
+        self.empty = label(tr("The cleanup basket is empty. Tick copies on the Results screen, or add items from Space Map."),
                            "secondary", wrap=True)
         self.empty.setAlignment(Qt.AlignCenter)
 
         footer = QFrame()
         footer.setObjectName("Footer")
-        back = button("←  " + tr("Back to results"))
+        back = button("←  " + tr("Back"))
         back.clicked.connect(self.backRequested.emit)
         self.go = button("", "danger", "large")
         self.go.clicked.connect(self._execute)
@@ -70,7 +70,8 @@ class ReviewPage(QWidget):
         self.tree.clear()
         for g, fs in items[:3000]:
             k = self.s.keeper.get(id(g))
-            top = QTreeWidgetItem([tr("Keeping: {path}", path=k.path if k else "?"),
+            head = tr("From Space Map") if g.kind == "space" else tr("Keeping: {path}", path=k.path if k else "?")
+            top = QTreeWidgetItem([head,
                                    fmt_size(sum(f.size for f in fs)), ""])
             top.setToolTip(0, k.path if k else "")
             f0 = top.font(0)
@@ -121,6 +122,14 @@ class ReviewPage(QWidget):
             tr("No copy left in {n}. Every file in these groups is in the basket.",
                n=plural(len(warn["no_copy"]), "{n} group", "{n} groups")),
             [(tr("Keep one"), self._keep_one)])
+        add("space", warn["space"],
+            tr("{n} from Space Map are not duplicates. No copy of them stays behind.",
+               n=plural(len(warn["space"]), "{n} item", "{n} items")),
+            [(tr("Remove from basket"), self._remove)], tr("I understand"))
+        add("big", warn["big"],
+            tr("{n} are larger than 10 GB or hold more than 10,000 files.",
+               n=plural(len(warn["big"]), "{n} item", "{n} items")),
+            [(tr("Remove from basket"), self._remove)], tr("Yes, move them"))
         add("unverified", warn["unverified"],
             tr("{n} only match by name and size. Their content was not compared.",
                n=plural(len(warn["unverified"]), "{n} group", "{n} groups")),

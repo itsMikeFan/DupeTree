@@ -4,17 +4,11 @@ No Qt imports, so the rules can be unit tested."""
 import os
 import re
 
-FILTER_TYPES = {
-    "images": {".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp", ".heic", ".tif", ".tiff", ".raw",
-               ".cr2", ".nef", ".arw", ".dng", ".psd", ".svg", ".ico"},
-    "video": {".mp4", ".mkv", ".avi", ".mov", ".wmv", ".m4v", ".webm", ".flv", ".mpg", ".mpeg", ".ts"},
-    "audio": {".mp3", ".wav", ".flac", ".aac", ".ogg", ".m4a", ".wma", ".opus"},
-    "documents": {".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".txt", ".odt", ".rtf",
-                  ".csv", ".epub", ".md"},
-    "archives": {".zip", ".rar", ".7z", ".tar", ".gz", ".bz2", ".xz", ".iso", ".cab"},
-    "programs": {".exe", ".dll", ".msi", ".so", ".sys", ".jar", ".pyd", ".apk"},
-}
+from .engine.common import FILE_TYPES
+
+FILTER_TYPES = FILE_TYPES
 KEEP_RULES = ("oldest", "newest", "shortest", "longest")
+BIG_BYTES, BIG_COUNT = 10 * 1024 ** 3, 10_000      # Space Map items that need one more confirmation
 
 
 def ext(path):
@@ -118,6 +112,18 @@ class Session:
         self.checked[id(f)] = (f, g)
         return True
 
+    def add_space_item(self, path, size, mtime, risk=None, count=1):
+        """A file or folder picked on Space Map: a one-item group of kind "space".
+        Returns False when it is already in the basket."""
+        from .engine.common import FileInfo, Group
+        if any(f.path == path for f, _ in self.checked.values()):
+            return False
+        f = FileInfo(path, size, mtime)
+        g = Group(re.split(r"[\\/]", path.rstrip("\\/"))[-1] or path, "space", [f])
+        g.risk, g.count = risk, count
+        self.checked[id(f)] = (f, g)
+        return True
+
     def is_checked(self, f):
         return id(f) in self.checked
 
@@ -200,7 +206,10 @@ class Session:
         items = list(by_group.values())
         items.sort(key=lambda gf: -sum(f.size for f in gf[1]))
         warn = dict(
-            no_copy=[g for g, fs in items if len(fs) >= len(g.files)],
+            no_copy=[g for g, fs in items if len(fs) >= len(g.files) and g.kind != "space"],
+            space=[g for g, fs in items if g.kind == "space"],
+            big=[g for g, fs in items if g.kind == "space"
+                 and (fs[0].size >= BIG_BYTES or getattr(g, "count", 1) >= BIG_COUNT)],
             unverified=[g for g, fs in items if g.kind in ("egal", "apropiat")],
             different=[g for g, fs in items if g.kind == "diferit"],
             risky=[g for g, fs in items if g.risk],

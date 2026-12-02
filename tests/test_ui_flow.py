@@ -77,3 +77,63 @@ def test_scan_clean_undo(tmp_path, monkeypatch):
     w.change_settings({"lang": "ro"})
     app.processEvents()
     w.close()
+
+
+def test_space_map_flow(tmp_path, monkeypatch):
+    monkeypatch.setenv("APPDATA", str(tmp_path / "appdata"))
+    from dupetree import app as A
+    from dupetree.i18n import set_lang
+
+    data = tmp_path / "data"
+    (data / "videos").mkdir(parents=True)
+    (data / "docs").mkdir()
+    (data / "videos" / "big.mp4").write_bytes(os.urandom(400_000))
+    (data / "docs" / "a.pdf").write_bytes(os.urandom(20_000))
+    gone = []
+    monkeypatch.setattr(A, "send_to_recycle_bin", lambda paths: [gone.append(p) or os.replace(p, str(tmp_path / "bin"))
+                                                                for p in paths])
+
+    app = QtWidgets.QApplication.instance() or QtWidgets.QApplication(["t"])
+    set_lang("en")
+    w = A.MainWindow(dict(A.DEFAULTS, fast=False), A.Store(str(tmp_path / "t.db")))
+    w.resize(1280, 800)
+    w.show()
+    assert w.current == "space"                   # Space Map is the start screen
+    sp = w.space
+    sp.selected = []
+    sp.add_folder(str(data))
+    sp.start_btn.click()
+    _wait(app, lambda: w.worker is None and sp.stack.currentIndex() == 2)
+    ix = sp.locs[0]
+    assert ix.total_files == 2 and sp.model.rowCount() == 1
+    root = sp.model.index(0, 0)
+    assert sp.model.rowCount(root) == 2
+    assert sp.model.index(0, 0, root).data() == "videos"          # largest first
+    sp.treemap.repaint()
+    assert any(r[-1] == sp.treemap.LEAF for r in sp.treemap.rects)
+    assert sp.types.topLevelItemCount() == 2 and sp.largest.topLevelItemCount() == 2
+    sp.search.setText("*.pdf")
+    sp._run_search()
+    assert sp.found.topLevelItemCount() == 1
+
+    videos = ix.find(str(data / "videos"))
+    sp.reveal(0, videos)
+    sp.tree.deleteRequested.emit()                # Delete key: folder into the basket
+    assert len(w.session.checked) == 1
+    w.go("review")
+    assert not w.review.go.isEnabled()            # "not duplicates" must be confirmed
+    for cb in w.review.blocking.values():
+        if cb is not None:
+            cb.setChecked(True)
+    assert w.review.go.isEnabled()
+    w.review.go.click()
+    _wait(app, lambda: w.worker is None and w.current == "space")
+    assert gone == [str(data / "videos")]
+    assert int(ix.tree_size[ix.root]) == 20_000 and ix.flags[videos] & 64
+    w.change_settings({"theme": "contrast"})      # rebuild keeps the map
+    app.processEvents()
+    assert w.space.locs and w.space.stack.currentIndex() == 2
+    w.space.treemap.repaint()
+    w.change_settings({"lang": "ro"})
+    app.processEvents()
+    w.close()

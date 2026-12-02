@@ -27,6 +27,8 @@ PATHS = {
     "play": '<path d="M7 5l12 7-12 7z"/>',
     "warning": '<path d="M12 3l10 18H2zM12 10v5M12 18h.01"/>',
     "info": '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/>',
+    "map": '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M11 4v16M11 12h10M16 12v8"/>',
+    "file": '<path d="M6 3h8l4 4v14H6zM14 3v4h4"/>',
     "arrow": '<path d="M5 12h14M13 6l6 6-6 6"/>',
 }
 
