@@ -22,7 +22,6 @@ _MASK48 = (1 << 48) - 1
 _FILE_SIG = 0x454C4946          # "FILE"
 _ROOT_REC = 5                   # the root folder
 _EPOCH_DIFF = 116444736000000000  # FILETIME (1601) -> Unix (1970), in 100 ns units
-_COMPRESSED_OR_SPARSE = 0x8001  # attribute flags: the header then holds the real clusters used
 MFT_CHUNK = 8 * 1024 * 1024
 
 
@@ -57,7 +56,7 @@ def _fixup(buf, off, rs):
     return True
 
 
-def _parse_records(buf, usable, rs, first_recno, add, ext):
+def _parse_records(buf, usable, rs, cs, first_recno, add, ext):
     for off in range(0, usable, rs):
         (sig, _uo, _uc, _lsn, _seq, _links, a_off, flags,
          _used, _alloc, base) = _MFT_HDR(buf, off)
@@ -87,11 +86,12 @@ def _parse_records(buf, usable, rs, first_recno, add, ext):
                     parent = _U64(buf, v)[0] & _MASK48
             elif atype == 0x80 or atype == 0xA0:       # $DATA (any stream) / folder $INDEX_ALLOCATION
                 if nonres:
-                    if _U64(buf, p + 0x10)[0] == 0:    # only the first piece holds the sizes
-                        cut = _U16(buf, p + 0x0C)[0] & _COMPRESSED_OR_SPARSE
-                        alloc += _U64(buf, p + (0x40 if cut else 0x28))[0]
-                        if atype == 0x80 and nlen == 0:
-                            size = _U64(buf, p + 0x30)[0]
+                    # size on disk = clusters actually mapped. Header sizes lie for sparse streams
+                    # that are not flagged sparse, e.g. $BadClus:$Bad is "as big as the volume".
+                    alloc += cs * sum(n for lcn, n in _data_runs(buf, p + _U16(buf, p + 0x20)[0], p + alen)
+                                      if lcn is not None)
+                    if atype == 0x80 and nlen == 0 and _U64(buf, p + 0x10)[0] == 0:
+                        size = _U64(buf, p + 0x30)[0]      # only the first piece holds the size
                 elif atype == 0x80 and nlen == 0:      # tiny file stored inside the record
                     size = _RES_HDR(buf, p + 0x10)[0]
             p += alen
@@ -267,7 +267,7 @@ def read_mft(device, root_path, stop, progress, used=0, chunk=MFT_CHUNK):
                     continue
                 buf += data
                 usable = min(len(buf) - len(buf) % rs, max(0, total - recno) * rs)
-                _parse_records(buf, usable, rs, recno, add, ext)
+                _parse_records(buf, usable, rs, cs, recno, add, ext)
                 recno += usable // rs
                 del buf[:usable]
                 now = time.monotonic()
