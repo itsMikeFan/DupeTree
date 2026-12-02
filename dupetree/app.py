@@ -15,6 +15,8 @@ from PySide6.QtWidgets import QApplication, QFileDialog, QHBoxLayout, QMainWindo
 from .engine.common import DEFAULT_EXCLUDES, IS_WIN, Cancelled, Options
 from .engine.fmt import fmt_csv_time, fmt_int, fmt_size
 from .engine.grouping import run_scan, verify_groups
+from .engine.risk import classify
+from .engine.space import map_location
 from .engine.restore import restore
 from .engine.scan import normalize_roots
 from .engine.store import Store, data_dir
@@ -28,6 +30,7 @@ from .ui.home import HomePage, ScanPage
 from .ui.results import ResultsPage
 from .ui.review import ReviewPage
 from .ui.settings_page import SettingsPage
+from .ui.space import SpacePage
 from .ui.widgets import NavRail, Toast
 
 VERSION = "2.0.0"
@@ -115,7 +118,8 @@ class MainWindow(QMainWindow):
         self.session = Session()
         self.session.lock_risky = settings.get("lock_risky", True)
         self.worker = None
-        self.current = "home"
+        self.space_locs = []
+        self.current = "home" if start_roots else "space"
         self.setWindowTitle("DupeTree" + ("  (" + tr("administrator") + ")" if IS_WIN and is_admin() else ""))
         self.setWindowIcon(app_icon())
         self.resize(1280, 800)
@@ -124,7 +128,7 @@ class MainWindow(QMainWindow):
         self.build()
         if start_roots:
             self.home.add_roots(list(start_roots))
-        for i, key in enumerate(("home", "results", "review", "history", "settings"), 1):
+        for i, key in enumerate(("space", "home", "results", "review", "history", "settings"), 1):
             QShortcut(QKeySequence(f"Ctrl+{i}"), self, activated=lambda k=key: self.go(k))
 
     # ---------- theme ----------
@@ -153,6 +157,13 @@ class MainWindow(QMainWindow):
         self.stack = QStackedWidget()
         lay.addWidget(self.rail)
         lay.addWidget(self.stack, 1)
+        self.space = SpacePage(self.settings, self.space_locs)
+        self.space.startRequested.connect(self.start_space)
+        self.space.stopRequested.connect(self.stop_scan)
+        self.space.pauseToggled.connect(lambda on: self.worker and self.worker.stop.pause(on))
+        self.space.relaunchRequested.connect(self.relaunch_admin)
+        self.space.basketRequested.connect(self.add_space_items)
+        self.space.duplicatesRequested.connect(self.find_duplicates_in)
         scans = self.store.scans()
         self.home = HomePage(self.settings, scans[0] if scans else None)
         self.home.startRequested.connect(self.start_scan)
@@ -174,7 +185,7 @@ class MainWindow(QMainWindow):
         self.history.openScanRequested.connect(self.open_scan)
         self.settings_page = SettingsPage(self.settings)
         self.settings_page.changed.connect(self.change_settings)
-        self.pages = {"home": self.home, "scan": self.scan_page, "results": self.results,
+        self.pages = {"space": self.space, "home": self.home, "scan": self.scan_page, "results": self.results,
                       "review": self.review, "history": self.history, "settings": self.settings_page}
         for p in self.pages.values():
             self.stack.addWidget(p)
@@ -254,6 +265,52 @@ class MainWindow(QMainWindow):
         self.scan_page.start(roots)
         self.go("scan")
         self.worker.start()
+
+    # ---------- Space Map ----------
+    def start_space(self, roots, fast):
+        if self.worker:
+            self.toast(tr("Please wait for the current task to finish."))
+            return
+        save_settings(self.settings)
+        self.worker = Worker(SpaceJob(roots, fast), self)
+        self.worker.event.connect(self.space.on_event)
+        self.worker.ok.connect(self._space_done)
+        self.worker.failed.connect(lambda m: (self.space.scan_finished(False),
+                                              self.toast(tr("Mapping stopped with an error: {msg}", msg=m), ms=12000)))
+        self.worker.cancelled.connect(lambda: (self.space.scan_finished(False), self.toast(tr("Mapping stopped."))))
+        self.worker.finished.connect(self._space_finished)
+        self.space.scan_started(roots)
+        self.go("space")
+        self.worker.start()
+
+    def _space_finished(self):
+        self.worker = None
+
+    def _space_done(self, locs):
+        self.space_locs = locs
+        self.space.scan_finished(True)
+        self.space.show_map(locs)
+        files = sum(ix.total_files for ix in locs)
+        secs = sum(ix.elapsed for ix in locs)
+        self.toast(tr("Mapped {files} in {s} s.", files=plural(files, "{n} file", "{n} files"), s=f"{secs:.1f}"))
+
+    def add_space_items(self, items):
+        added = 0
+        for path, size, mtime, is_dir, files in items:
+            risk = classify(os.path.join(path, "x") if is_dir else path)
+            added += self.session.add_space_item(path, size, mtime, risk, files)
+        self.update_badges()
+        self.results.refresh()
+        if added:
+            name = os.path.basename(items[0][0].rstrip("\\/")) or items[0][0]
+            self.toast(tr("Added {name} to the cleanup basket.", name=name), tr("Review"), lambda: self.go("review"))
+        else:
+            self.toast(tr("Already in the cleanup basket."))
+
+    def find_duplicates_in(self, path):
+        self.home.selected = []
+        self.home.add_roots([path])
+        self.go("home")
 
     def stop_scan(self):
         if self.worker:
@@ -366,6 +423,7 @@ class MainWindow(QMainWindow):
         moved = [(f, g) for f, g, st in out if st == "recycled"]
         failed = [(f, g) for f, g, st in out if st == "failed"]
         self.session.remove_files(moved)
+        self.space.on_removed([f.path for f, g in moved if g.kind == "space"])
         self.results.reload()
         self.update_badges()
         freed = sum(f.size for f, _ in moved)
@@ -374,7 +432,7 @@ class MainWindow(QMainWindow):
         if failed:
             msg += " " + tr("{n} could not be moved (open in another app or no permission) and stay in the basket.",
                             n=fmt_int(len(failed)))
-        self.go("results")
+        self.go("space" if any(g.kind == "space" for _, g, _st in out) else "results")
         self.toast(msg, tr("Undo"), lambda: self.undo(cid, at, moved), ms=10000)
 
     def undo(self, cid, at, pairs):
@@ -393,6 +451,7 @@ class MainWindow(QMainWindow):
             restored, missing, failed = res
             back = set(paths) - set(missing) - set(failed)
             self.store.mark_restored(cid, sorted(back))
+            self.space.on_restored(sorted(back))
             if pairs:
                 self.session.restore_files([(f, g) for f, g in pairs if f.path in back])
                 self.results.reload()
@@ -447,6 +506,21 @@ class ScanJob:
         except Exception:  # noqa: BLE001 - history is a convenience, never fail the scan
             sid = None
         return groups, stats, self.roots, self.opts.mode, sid
+
+
+class SpaceJob:
+    def __init__(self, roots, fast):
+        self.roots, self.fast = roots, fast
+
+    def __call__(self, stop, emit):
+        out = []
+        for k, root in enumerate(self.roots):
+            t0 = time.monotonic()
+            ix = map_location(root, self.fast, stop, lambda frac, n, k=k: emit("space", (k, frac, n)))
+            ix.elapsed = time.monotonic() - t0
+            emit("space_done", k)
+            out.append(ix)
+        return out
 
 
 def write_export(path, fmt_key, groups):

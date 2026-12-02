@@ -10,9 +10,19 @@ Finds duplicate files on your drives and frees space safely. Redesign of DupeTre
 
 Works on Windows 10 (1809+) and 11. Settings, history and custom themes live in `%APPDATA%\DupeTree\`.
 
+## Space Map (start screen)
+
+- Pick one or more drives (or a folder) and see what fills them: a folder tree sorted by size on disk,
+  a treemap coloured by file type, a File types breakdown, the 1,000 largest files and search
+  (`*.iso`, `>1GB`, words in names).
+- Whole NTFS drives are read straight from the MFT when DupeTree runs as administrator (the normal
+  exe does). Other drives, folders, or no admin: a multi-threaded folder walk.
+- Right click: open, show in Explorer, copy path, add a file or folder to the cleanup basket, find
+  duplicates in a folder. Removals go through the same review gate, Recycle Bin and Undo.
+
 ## What's new
 
-- Six screens behind a navigation rail: Scan, Results, Cleanup (review), History, Settings.
+- Screens behind a navigation rail: Space Map, Duplicates, Results, Cleanup (review), History, Settings.
 - Themes: Midnight (default), Daylight, Graphite, Nord Frost, High Contrast, or follow Windows;
   accent colour, compact/comfortable rows. Custom themes: drop a `.json` like `dupetree/themes/midnight.json`
   into `%APPDATA%\DupeTree\themes\`.
@@ -24,7 +34,8 @@ Works on Windows 10 (1809+) and 11. Settings, history and custom themes live in 
 
 ## Layout
 
-- `dupetree/engine/` scan engine (moved from 1.x unchanged) plus `risk.py`, `store.py`, `restore.py`
+- `dupetree/engine/` scan engine: `mft.py` (NTFS MFT reader), `space.py` (Space Map index and folder walk),
+  grouping and hashing from 1.x, plus `risk.py`, `store.py`, `restore.py`
 - `dupetree/session.py` results state and selection rules (no Qt)
 - `dupetree/ui/` PySide6 screens, theme system, widgets
 - `tests/` engine, session and an end-to-end window test (`py -m pytest tests`)

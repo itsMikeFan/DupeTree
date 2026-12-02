@@ -4,9 +4,8 @@ import os
 import time
 from collections import defaultdict
 
-from .common import (IS_WIN, CLOUD_ONLY, IO_REPARSE_TAG_MOUNT_POINT,
-                     IO_REPARSE_TAG_SYMLINK, Cancelled, FileInfo)
-from .mft import read_mft, mft_file_infos
+from .common import IS_WIN, CLOUD_ONLY, Cancelled, FileInfo, is_link
+from .mft import read_mft
 from .winapi import is_admin, fs_name
 
 
@@ -29,23 +28,6 @@ def normalize_roots(roots):
     return keep
 
 
-def _is_link(entry):
-    try:
-        if entry.is_symlink():
-            return True
-        is_junction = getattr(entry, "is_junction", None)  # Python 3.12+
-        if is_junction is not None and is_junction():
-            return True
-        if IS_WIN:
-            st = entry.stat(follow_symlinks=False)
-            if getattr(st, "st_reparse_tag", 0) in (IO_REPARSE_TAG_MOUNT_POINT,
-                                                    IO_REPARSE_TAG_SYMLINK):
-                return True
-    except OSError:
-        return True
-    return False
-
-
 def scan_files(roots, opts, stop, emit, stats):
     """Parcurge folderele și produce FileInfo pentru fișierele >= min_size."""
     last = 0.0
@@ -60,7 +42,7 @@ def scan_files(roots, opts, stop, emit, stats):
                     for e in it:
                         try:
                             if e.is_dir(follow_symlinks=False):
-                                if e.name.lower() in opts.exclude_dirs or _is_link(e):
+                                if e.name.lower() in opts.exclude_dirs or is_link(e):
                                     continue
                                 stack.append(e.path)
                             elif e.is_file(follow_symlinks=False):
@@ -93,13 +75,18 @@ def collect_files(roots, opts, stop, emit, stats):
             slow.append(r)
     for drive, drive_roots in by_drive.items():
         counted = stats["files"]
+
+        def progress(frac, n, drive=drive):
+            stats["files"] = counted + n
+            emit("scan", (stats["files"], f"{drive}  MFT {int(frac * 100)}%"))
         try:
-            dirs, files = read_mft(r"\\.\%s" % drive, opts.min_size, stop, emit, stats, drive)
+            ix = read_mft(r"\\.\%s" % drive, drive + "\\", stop, progress)
         except OSError:
             stats["files"] = counted
-            slow.extend(drive_roots)                 # nu merge MFT -> metoda normală
+            slow.extend(drive_roots)                 # MFT did not work -> normal walk
             continue
+        stats["files"] = counted + ix.total_files
         stats["mft"].append(drive)
-        yield from mft_file_infos(dirs, files, drive + "\\", drive_roots, opts.exclude_dirs)
+        yield from ix.file_infos(drive_roots, opts.min_size, opts.exclude_dirs)
     if slow:
         yield from scan_files(slow, opts, stop, emit, stats)

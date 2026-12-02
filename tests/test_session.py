@@ -68,3 +68,13 @@ def test_filters():
     s.filters["hide_risky"] = False
     s.filters["kinds"] = {"diferit"}
     assert s.visible_groups() == [b]
+
+
+def test_space_items_need_confirmation():
+    s = Session()
+    assert s.add_space_item(r"D:\Old\movies", 20 * 1024 ** 3, 0, None, 12)
+    assert not s.add_space_item(r"D:\Old\movies", 1, 0)          # already in the basket
+    s.add_space_item(r"C:\Games\x.pak", 10, 0, "game")
+    _items, warn = s.review()
+    assert not warn["no_copy"] and len(warn["space"]) == 2
+    assert [g.title for g in warn["big"]] == ["movies"] and [g.title for g in warn["risky"]] == ["x.pak"]
