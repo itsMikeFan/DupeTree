@@ -42,7 +42,8 @@ jobs:
       - name: Test
         env:
           QT_QPA_PLATFORM: offscreen
-        run: python -m pytest tests -q
+        # the default temp folder is under AppData, which DupeTree locks as app files
+        run: python -m pytest tests -q --basetemp="$RUNNER_TEMP/pytest"
 
       # same options as build_exe.bat; keep the two in sync
       - name: Build DupeTree.exe
