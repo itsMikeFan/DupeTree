@@ -173,6 +173,22 @@ RO = {
     "drives without a Recycle Bin ask Windows first.":
         "DupeTree doar mută fișierele în Recycle Bin. Nu șterge niciodată definitiv de la sine; "
         "pe discurile fără Recycle Bin, Windows întreabă înainte.",
+    # updates
+    "Updates": "Actualizări", "Check now": "Verifică acum",
+    "Check for updates when DupeTree starts": "Caută actualizări când pornește DupeTree",
+    "Version {v}. Updates come from the DupeTree page on GitHub and are checked with SHA-256 before they install.":
+        "Versiunea {v}. Actualizările vin de pe pagina DupeTree de pe GitHub și sunt verificate cu SHA-256 "
+        "înainte de instalare.",
+    "Updates work only in DupeTree.exe, not when running from source.":
+        "Actualizările funcționează doar în DupeTree.exe, nu când rulezi din codul sursă.",
+    "Could not check for updates: {msg}": "Nu am putut căuta actualizări: {msg}",
+    "DupeTree {v} is available.": "DupeTree {v} este disponibil.", "Update": "Actualizează",
+    "DupeTree is up to date ({v}).": "DupeTree este la zi ({v}).",
+    "Downloading DupeTree {v}…": "Descarc DupeTree {v}…",
+    "The update failed: {msg}": "Actualizarea a eșuat: {msg}",
+    "DupeTree {v} is ready. It installs when you close DupeTree.":
+        "DupeTree {v} este gata. Se instalează când închizi DupeTree.",
+    "Restart now": "Repornește acum",
     # Space Map
     '{n} item': '{n} element',
     '{n} items': '{n} elemente',

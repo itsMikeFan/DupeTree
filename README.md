@@ -10,6 +10,14 @@ Finds duplicate files on your drives and frees space safely. Redesign of DupeTre
 
 Works on Windows 10 (1809+) and 11. Settings, history and custom themes live in `%APPDATA%\DupeTree\`.
 
+## Updates
+
+Every merge to `main` that touches the app builds `DupeTree.exe` on GitHub (`.github/workflows/release.yml`)
+and publishes it as a release `v2.0.<n>` with a `.sha256` file. Pull requests get the same build and tests,
+with the exe downloadable from the run, but no release. DupeTree.exe checks for a newer release when it
+starts (turn off in Settings > Updates, or press Check now), downloads it next to itself, checks the
+SHA-256, and swaps it in when you close the app or press Restart now. Running from source never updates.
+
 ## Space Map (start screen)
 
 - Pick one or more drives (or a folder) and see what fills them: a folder tree sorted by size on disk,
