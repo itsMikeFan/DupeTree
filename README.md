@@ -31,7 +31,7 @@ SHA-256, and swaps it in when you close the app or press Restart now. Running fr
 ## What's new
 
 - Screens behind a navigation rail: Space Map, Duplicates, Results, Cleanup (review), History, Settings.
-- Themes: Midnight (default), Daylight, Graphite, Nord Frost, High Contrast, or follow Windows;
+- Themes: Midnight (default), Daylight, Graphite, Nord Frost, Espresso, Lo-fi Dusk, Lagoon, High Contrast, or follow Windows;
   accent colour, compact/comfortable rows. Custom themes: drop a `.json` like `dupetree/themes/midnight.json`
   into `%APPDATA%\DupeTree\themes\`.
 - Safer cleanup: keep rules with a keeper star per group, a cleanup basket, a review gate that blocks
