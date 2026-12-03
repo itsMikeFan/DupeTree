@@ -7,7 +7,7 @@ import sys
 
 from PySide6.QtGui import QColor, QFont, QPalette
 
-THEME_IDS = ("midnight", "daylight", "graphite", "nord", "contrast")
+THEME_IDS = ("midnight", "daylight", "graphite", "nord", "espresso", "dusk", "lagoon", "contrast")
 ACCENT_PRESETS = ("#7B8CFF", "#3D5AFE", "#2DD4AA", "#88C0D0", "#F472B6", "#F59E0B",
                   "#22C55E", "#EF4444")
 

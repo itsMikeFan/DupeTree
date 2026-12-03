@@ -1,0 +1,26 @@
+{
+  "name": "Lagoon",
+  "base": "dark",
+  "color": {
+    "bg.app": "#0E1B1F",
+    "bg.surface": "#132429",
+    "bg.raised": "#1A2E34",
+    "border.subtle": "#24404A",
+    "text.primary": "#E3F1F0",
+    "text.secondary": "#93B3B3",
+    "accent": "#5FD3C6",
+    "accent.on": "#0B1A1C",
+    "status.confirmed": "#7DD3A0",
+    "status.likely": "#7FB8E8",
+    "status.caution": "#EAC27A",
+    "status.danger": "#EE8A8A",
+    "map.video": "#6E9FE0",
+    "map.images": "#4FC2B0",
+    "map.audio": "#A98FE0",
+    "map.documents": "#E5BE79",
+    "map.archives": "#E08876",
+    "map.programs": "#9FCB7E",
+    "map.system": "#7F9EA3",
+    "map.other": "#3F5F66"
+  }
+}

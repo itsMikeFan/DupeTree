@@ -71,7 +71,7 @@ def test_scan_clean_undo(tmp_path, monkeypatch):
     _wait(app, lambda: w.worker is None and len(s.groups) == 1)
     assert all((tmp_path / "data" / d / "photo.jpg").exists() for d in "abc")
     assert w.store.cleanups()[0]["restorable"] == 0
-    for th in ("daylight", "graphite", "nord", "contrast", "system"):
+    for th in ("daylight", "graphite", "nord", "espresso", "dusk", "lagoon", "contrast", "system"):
         w.change_settings({"theme": th})
         app.processEvents()
     w.change_settings({"lang": "ro"})

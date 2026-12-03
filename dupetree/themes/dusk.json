@@ -1,0 +1,26 @@
+{
+  "name": "Lo-fi Dusk",
+  "base": "dark",
+  "color": {
+    "bg.app": "#191829",
+    "bg.surface": "#201F33",
+    "bg.raised": "#29283F",
+    "border.subtle": "#353352",
+    "text.primary": "#ECE8F7",
+    "text.secondary": "#A8A3C6",
+    "accent": "#F4AFA3",
+    "accent.on": "#1E1B2E",
+    "status.confirmed": "#8ED6B9",
+    "status.likely": "#8DB6F5",
+    "status.caution": "#F3CB8D",
+    "status.danger": "#F28C9E",
+    "map.video": "#7F9DF0",
+    "map.images": "#6FCBB5",
+    "map.audio": "#C59DF0",
+    "map.documents": "#F2C98D",
+    "map.archives": "#EF8E9E",
+    "map.programs": "#A9D49A",
+    "map.system": "#9592B9",
+    "map.other": "#57547C"
+  }
+}

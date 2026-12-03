@@ -1,0 +1,26 @@
+{
+  "name": "Espresso",
+  "base": "dark",
+  "color": {
+    "bg.app": "#17120F",
+    "bg.surface": "#201914",
+    "bg.raised": "#2B221B",
+    "border.subtle": "#3A2E25",
+    "text.primary": "#F1E6D8",
+    "text.secondary": "#B9A592",
+    "accent": "#D9A066",
+    "accent.on": "#1A120B",
+    "status.confirmed": "#9DBE7C",
+    "status.likely": "#8FB6CF",
+    "status.caution": "#E6B35C",
+    "status.danger": "#E5806C",
+    "map.video": "#7C9BBF",
+    "map.images": "#86B59A",
+    "map.audio": "#B58FB0",
+    "map.documents": "#DDAE6A",
+    "map.archives": "#D07C5F",
+    "map.programs": "#A9B86C",
+    "map.system": "#9A8878",
+    "map.other": "#5E4E42"
+  }
+}
